@@ -9,6 +9,7 @@ PRODUCT.md
 
 # Database dumps and uploaded student photos (personal data)
 *.sql
+!config/schema.sql
 assets/img/uploads/*
 !assets/img/uploads/.htaccess
 

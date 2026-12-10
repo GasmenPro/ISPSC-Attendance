@@ -124,6 +124,8 @@ if (!$up) { echo "Server did not start\n"; exit(2); }
 
 try {
 section('Migration (fresh checkout + rerun)');
+preg_match_all('/INSERT INTO `?(\w+)/i', file_get_contents("$root/config/schema.sql"), $ins);
+check('the published schema.sql carries no data except the courses', $ins[1] === ['courses'], implode(',', $ins[1]));
 check('fresh install loaded the schema', $count("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='" . DB . "'") >= 7, $m1);
 $m2 = $mig();
 check('migrate rerun is safe (no FAILED/SKIPPED)', !str_contains($m2, 'FAILED') && !str_contains($m2, 'SKIPPED') && str_contains($m2, 'Done.'), $m2);

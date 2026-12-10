@@ -1,6 +1,7 @@
 <?php
 // Install/update, safe to re-run:  php config/migrate.php
-//  - empty database  -> loads config/attendancemain.sql (fresh checkout)
+//  - empty database  -> loads config/schema.sql and creates a first administrator
+//                       (or config/attendancemain.sql, a private dump kept out of the repository, if it is there)
 //  - existing data   -> only adds missing tables and unique keys; never drops or rewrites rows.
 // Back up first (mysqldump) when running against a database you care about.
 if (PHP_SAPI !== 'cli') {
@@ -20,13 +21,24 @@ $c->query("CREATE DATABASE IF NOT EXISTS `$n` CHARACTER SET utf8mb4 COLLATE utf8
 $c->select_db($n);
 
 if ($c->query("SHOW TABLES LIKE 'admins'")->num_rows === 0) {
-    echo "Empty database: loading config/attendancemain.sql\n";
-    $c->multi_query(file_get_contents(__DIR__ . '/attendancemain.sql'));
+    $file = is_file(__DIR__ . '/attendancemain.sql') ? 'attendancemain.sql' : 'schema.sql';
+    echo "Empty database: loading config/$file\n";
+    $c->multi_query(file_get_contents(__DIR__ . "/$file"));
     do {
         $c->store_result();
     } while ($c->more_results() && $c->next_result());
     if ($c->errno)
         exit("Import failed: {$c->error}\n");
+    // Without an account nobody could sign in, so make one and show its random password this once.
+    if (!$c->query("SELECT 1 FROM admins LIMIT 1")->num_rows) {
+        $password = bin2hex(random_bytes(6));
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $st = $c->prepare("INSERT INTO admins (username, password, email, full_name) VALUES ('admin', ?, 'admin@example.com', 'Administrator')");
+        $st->bind_param('s', $hash);
+        if (!$st->execute())
+            exit("Could not create the administrator: {$c->error}\n");
+        echo "Created the first administrator. Username: admin   Password: $password   (change it after signing in)\n";
+    }
 }
 
 // Attendance sessions. Starts empty: dates already recorded simply have no session and stay editable.
