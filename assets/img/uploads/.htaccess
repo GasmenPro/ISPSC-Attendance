@@ -1,0 +1,7 @@
+# Uploads are images only: never execute or serve scripts from here.
+<IfModule php_module>
+  php_flag engine off
+</IfModule>
+<FilesMatch "\.(php|phtml|phar|html?|js)$">
+  Require all denied
+</FilesMatch>

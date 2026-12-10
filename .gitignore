@@ -1,0 +1,16 @@
+config/secret.key
+
+# AI tooling and working notes
+.claude/
+AGENTS.md
+CLAUDE.md
+PRODUCT.md
+*_TASK.md
+
+# Database dumps and uploaded student photos (personal data)
+*.sql
+assets/img/uploads/*
+!assets/img/uploads/.htaccess
+
+# This machine's local HTTPS certificate
+assets/local-ca/
